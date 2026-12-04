@@ -3,92 +3,140 @@
 namespace App\Http\Controllers;
 
 use App\Models\Buku;
+use App\Models\Anggota;
 use App\Models\Peminjaman;
-use Illuminate\Support\Facades\DB;
+use App\Models\RekapPeminjaman;
 
 class DashboardController extends Controller
 {
     public function index()
     {
+        // STATISTIK UTAMA
         $totalBuku = Buku::count();
+        $totalAnggota = Anggota::count();
 
-        $jumlahPeminjaman = Peminjaman::count();
+        $jumlahPeminjaman = Peminjaman::where('status', 'dipinjam')
+            ->sum('jumlah');
 
-        $totalDipinjam = Peminjaman::sum('jumlah');
+        $totalDikembalikan = Peminjaman::where('status', 'kembali')
+            ->sum('jumlah');
 
+        // NOTIFIKASI STOK BUKU
+        $jumlahStokMenipis = Buku::whereBetween('stok', [1, 5])->count();
+
+        $jumlahStokHabis = Buku::where('stok', '<=', 0)->count();
+
+        // DAFTAR BUKU STOK MENIPIS
+        $stokMenipis = Buku::where('stok', '<=', 5)
+            ->orderBy('stok')
+            ->take(5)
+            ->get();
+
+        // BUKU TERPOPULER
         $bukuPopuler = Buku::withCount('peminjaman')
-                        ->orderByDesc('peminjaman_count')
-                        ->take(5)
-                        ->get();
+            ->orderByDesc('peminjaman_count')
+            ->take(5)
+            ->get();
 
-        $grafik = Peminjaman::selectRaw("
-MONTH(tanggal_pinjam) as bulan,
-COUNT(*) as total
-")
-->groupBy('bulan')
-->orderBy('bulan')
-->get();
+        // PEMINJAMAN TERBARU
+        $peminjamanTerbaru = Peminjaman::with(['buku', 'anggota'])
+            ->latest()
+            ->take(5)
+            ->get();
 
-// ===========================
-// Moving Average 3 Periode
-// ===========================
+        // DATA REKAP PEMINJAMAN
+        $dataMA = RekapPeminjaman::query()
+            ->orderBy('tahun')
+            ->orderBy('bulan')
+            ->get()
+            ->map(fn (RekapPeminjaman $rekap) => (object) [
+                'tahun' => $rekap->tahun,
+                'bulan' => $rekap->bulan,
+                'total' => $rekap->jumlah,
+            ]);
 
-$dataMA = Peminjaman::selectRaw("
-    MONTH(tanggal_pinjam) as bulan,
-    SUM(jumlah) as total
-")
-->groupByRaw("MONTH(tanggal_pinjam)")
-->orderByRaw("MONTH(tanggal_pinjam)")
-->get();
+        // JIKA BELUM ADA DATA IMPORT
+        if ($dataMA->isEmpty()) {
+            $dataMA = Peminjaman::query()
+                ->orderBy('tanggal_pinjam')
+                ->get()
+                ->groupBy(fn (Peminjaman $peminjaman) =>
+                    $peminjaman->tanggal_pinjam->format('Y-m')
+                )
+                ->map(function ($peminjaman, $periode) {
+                    [$tahun, $bulan] = explode('-', $periode);
 
-$prediksi = [];
+                    return (object) [
+                        'tahun' => (int) $tahun,
+                        'bulan' => (int) $bulan,
+                        'total' => $peminjaman->sum('jumlah'),
+                    ];
+                })
+                ->values();
+        }
 
-for ($i = 2; $i < count($dataMA); $i++) {
+        // MOVING AVERAGE 3 PERIODE
+        $prediksi = [];
+        $labelGrafik = [];
+        $dataAktual = [];
+        $dataPrediksi = [];
 
-    $ma = (
-        $dataMA[$i-2]->total +
-        $dataMA[$i-1]->total +
-        $dataMA[$i]->total
-    ) / 3;
+        foreach ($dataMA as $i => $data) {
+            $labelGrafik[] = 'Bulan ' . $data->bulan . ' ' . $data->tahun;
+            $dataAktual[] = $data->total;
 
-    $prediksi[] = [
-        'bulan' => $dataMA[$i]->bulan,
-        'aktual' => $dataMA[$i]->total,
-        'prediksi' => round($ma)
-    ];
-}
+            if ($i < 2) {
+                $dataPrediksi[] = null;
+                continue;
+            }
 
-$prediksiBulanDepan = "-";
+            $ma = (
+                $dataMA[$i - 2]->total +
+                $dataMA[$i - 1]->total +
+                $dataMA[$i]->total
+            ) / 3;
 
-if(count($dataMA) >= 3){
+            $hasilPrediksi = round($ma);
 
-    $last = count($dataMA)-1;
+            $dataPrediksi[] = $hasilPrediksi;
 
-    $prediksiBulanDepan = round(
+            $prediksi[] = [
+                'bulan' => $data->bulan . ' ' . $data->tahun,
+                'aktual' => $data->total,
+                'prediksi' => $hasilPrediksi,
+            ];
+        }
 
-        (
-            $dataMA[$last]->total +
-            $dataMA[$last-1]->total +
-            $dataMA[$last-2]->total
-        ) /3
+        // PREDIKSI BULAN DEPAN
+        $prediksiBulanDepan = '-';
 
-    );
+        if ($dataMA->count() >= 3) {
+            $last = $dataMA->count() - 1;
 
-}
-    $peminjamanTerbaru = Peminjaman::with('buku')
-    ->latest()
-    ->take(5)
-    ->get();
+            $prediksiBulanDepan = round(
+                (
+                    $dataMA[$last]->total +
+                    $dataMA[$last - 1]->total +
+                    $dataMA[$last - 2]->total
+                ) / 3
+            );
+        }
 
         return view('dashboard', compact(
-    'totalBuku',
-    'jumlahPeminjaman',
-    'totalDipinjam',
-    'bukuPopuler',
-    'grafik',
-    'prediksi',
-    'prediksiBulanDepan',
-    'peminjamanTerbaru'
-));
+            'totalBuku',
+            'totalAnggota',
+            'jumlahPeminjaman',
+            'totalDikembalikan',
+            'jumlahStokMenipis',
+            'jumlahStokHabis',
+            'stokMenipis',
+            'bukuPopuler',
+            'prediksi',
+            'prediksiBulanDepan',
+            'peminjamanTerbaru',
+            'labelGrafik',
+            'dataAktual',
+            'dataPrediksi'
+        ));
     }
 }

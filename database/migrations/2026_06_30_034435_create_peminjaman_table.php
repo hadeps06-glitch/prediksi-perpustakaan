@@ -16,7 +16,7 @@ return new class extends Migration
         $table->id();
 
         $table->foreignId('buku_id')
-              ->constrained('buku')
+              ->constrained('bukus')
               ->cascadeOnDelete();
 
         $table->date('tanggal_pinjam');

@@ -19,10 +19,15 @@
 }
 
 
-body{
-
-    background:#f5f7fb;
-
+body {
+    font-family: 'Segoe UI', sans-serif;
+    background-color: #edf4ff;
+    background-image: url('/images/background-dashboard.png');
+    background-size: cover;
+    background-position: center;
+    background-attachment: fixed;
+    background-repeat: no-repeat;
+    color: #1e293b;
 }
 
 
@@ -166,16 +171,51 @@ body{
 
 
 
-.card{
+/* PANEL TABEL MODERN */
+.content .card {
+    background: rgba(255, 255, 255, 0.92);
+    border: 1px solid rgba(255, 255, 255, 0.8);
+    border-radius: 20px;
+    padding: 25px !important;
+    box-shadow: 0 10px 30px rgba(30, 64, 175, 0.10);
+    backdrop-filter: blur(10px);
+    overflow: hidden;
+}
 
+/* JUDUL HALAMAN */
+.content h3 {
+    color: #173563;
+    font-weight: 700;
+}
 
-    border:none;
+/* TABEL */
+.content .table {
+    margin-bottom: 0;
+    vertical-align: middle;
+}
 
-    border-radius:20px;
+.content .table thead th {
+    background: #eaf2ff;
+    color: #173563;
+    font-weight: 600;
+    padding: 15px;
+    border-bottom: 2px solid #d5e3f8;
+}
 
-    box-shadow:0 10px 25px #00000010;
+.content .table tbody td {
+    padding: 14px 15px;
+    border-color: #e5edf8;
+}
 
+.content .table tbody tr:hover td {
+    background: #f0f6ff;
+}
 
+/* TOMBOL */
+.content .btn {
+    border-radius: 10px;
+    padding: 10px 18px;
+    font-weight: 600;
 }
 
 
@@ -255,12 +295,8 @@ Data Buku
 
 
 
-<a href="#">
-
-<i class="bi bi-people"></i>
-
-Data Anggota
-
+<a href="{{ route('anggota.index') }}" class="nav-link">
+    Data Anggota
 </a>
 
 
@@ -287,7 +323,7 @@ Prediksi
 
 
 
-<a href="#">
+<a href="{{ route('laporan.index') }}">
 
 <i class="bi bi-file-earmark-text"></i>
 
@@ -297,7 +333,7 @@ Laporan
 
 
 
-<a href="#">
+<a href="{{ route('pengaturan.index') }}">
 
 <i class="bi bi-gear"></i>
 
@@ -342,6 +378,7 @@ Dashboard Admin
 </div>
 
 
+<script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
 
 </body>
 </html>

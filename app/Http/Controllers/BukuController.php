@@ -5,68 +5,51 @@ namespace App\Http\Controllers;
 use App\Models\Buku;
 use Illuminate\Http\Request;
 
-
 class BukuController extends Controller
 {
+    public function index()
+    {
+        $buku = Buku::latest()->get();
 
+        return view('buku.index', compact('buku'));
+    }
 
-public function index()
-{
+    public function store(Request $request)
+    {
+        $validated = $request->validate([
+            'judul' => 'required|string|max:255',
+            'penulis' => 'required|string|max:255',
+            'kategori' => 'required|string|max:255',
+            'stok' => 'required|integer|min:0',
+        ]);
 
-$buku = Buku::latest()->get();
+        Buku::create($validated);
 
+        return redirect()->route('buku.index')
+            ->with('success', 'Buku berhasil ditambahkan!');
+    }
 
-return view('buku.index',compact('buku'));
+    public function update(Request $request, $id)
+    {
+        $validated = $request->validate([
+            'judul' => 'required|string|max:255',
+            'penulis' => 'required|string|max:255',
+            'kategori' => 'required|string|max:255',
+            'stok' => 'required|integer|min:0',
+        ]);
 
-}
+        $buku = Buku::findOrFail($id);
+        $buku->update($validated);
 
+        return redirect()->route('buku.index')
+            ->with('success', 'Data buku berhasil diperbarui!');
+    }
 
+    public function destroy($id)
+    {
+        Buku::findOrFail($id)->delete();
 
-public function store(Request $request)
-{
-
-
-$request->validate([
-
-'judul'=>'required',
-'penulis'=>'required',
-'kategori'=>'required',
-'stok'=>'required'
-
-]);
-
-
-Buku::create([
-
-'judul'=>$request->judul,
-
-'penulis'=>$request->penulis,
-
-'kategori'=>$request->kategori,
-
-'stok'=>$request->stok
-
-
-]);
-
-
-return back();
-
-
-}
-
-
-
-public function destroy($id)
-{
-
-Buku::find($id)->delete();
-
-
-return back();
-
-}
-
-
-
+        return redirect()->route('buku.index')
+            ->with('success', 'Buku berhasil dihapus!');
+    }
 }

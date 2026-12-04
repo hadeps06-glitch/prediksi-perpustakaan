@@ -111,13 +111,16 @@
 </a>
 
 
-<a href="#">
+<a href="/peminjaman">
 👥 Peminjaman
 </a>
 
-
-<a href="#">
+<a href="/prediksi">
 📊 Prediksi
+</a>
+
+<a href="/import">
+📥 Import Excel
 </a>
 
 
